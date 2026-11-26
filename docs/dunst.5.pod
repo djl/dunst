@@ -554,6 +554,20 @@ Defines the class (I<WM_CLASS> first part) of notification windows spawned by du
 
 There should be no need to modify this setting for regular use.
 
+=item B<workarea> (values: [true/false], default: false) (X11 only)
+
+Position notifications relative to the part of the monitor that the window
+manager reports as free in I<_NET_WORKAREA> for the current desktop, instead of
+the whole monitor, so B<origin> and B<offset> are measured from the edge of
+panels and bars. Notifications move when the work area changes.
+
+If the window manager doesn't set I<_NET_WORKAREA>, or its work area doesn't
+overlap the monitor, the whole monitor is used.
+
+I<_NET_WORKAREA> is a single rectangle covering all monitors. With several
+monitors, many window managers shrink it on every monitor for a panel that is
+only on one of them, so notifications may keep a gap where there is no panel.
+
 =item B<force_xinerama> (values: [true/false], default: false) (X11 only)
 
 Use the Xinerama extension instead of RandR for multi-monitor support. This

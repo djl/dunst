@@ -317,6 +317,12 @@
     # layout changes.
     force_xinerama = false
 
+    # Measure origin and offset from the window manager's work area
+    # (_NET_WORKAREA), i.e. from the edge of panels and bars, instead of the
+    # edge of the monitor. The work area is one rectangle for all monitors, so
+    # with several monitors a panel on one may shift notifications on others.
+    workarea = false
+
     ### mouse
 
     # Defines list of actions for each mouse event

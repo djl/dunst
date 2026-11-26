@@ -372,6 +372,11 @@ gboolean x_mainloop_fd_dispatch(GSource *source, GSourceFunc callback, gpointer 
                                 }
                                 break;
                         }
+                        if (settings.workarea && screen_workarea_check_event(&ev.xproperty)
+                            && win->visible) {
+                                LOG_D("XEvent: processing PropertyNotify for the work area");
+                                draw();
+                        }
                         /* Explicitly fallthrough. Other PropertyNotify events, e.g. catching
                          * _NET_WM get handled in the Focus(In|Out) section */
                         /* fall through */

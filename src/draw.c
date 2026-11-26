@@ -1018,6 +1018,32 @@ void calc_window_pos(const struct screen_info *scr, int width, int height, int *
         }
 }
 
+bool screen_clip_to_workarea(const long *wa, unsigned long n, unsigned long desktop,
+                             const struct screen_info *scr, struct screen_info *area)
+{
+        if (n < 4)
+                return false;
+        // compare by division: desktop * 4 overflows for e.g. 0xFFFFFFFF
+        if (desktop >= n / 4)
+                desktop = 0;
+
+        const long *r = wa + desktop * 4;
+        long x1 = MAX((long)scr->x, r[0]);
+        long y1 = MAX((long)scr->y, r[1]);
+        long x2 = MIN((long)scr->x + (long)scr->w, r[0] + r[2]);
+        long y2 = MIN((long)scr->y + (long)scr->h, r[1] + r[3]);
+
+        if (x2 <= x1 || y2 <= y1)
+                return false;
+
+        *area = *scr;
+        area->x = x1;
+        area->y = y1;
+        area->w = x2 - x1;
+        area->h = y2 - y1;
+        return true;
+}
+
 void draw(void)
 {
         assert(queues_length_displayed() > 0);

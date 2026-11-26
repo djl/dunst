@@ -376,6 +376,39 @@ TEST test_layout_render_gaps(void)
         PASS();
 }
 
+TEST test_screen_clip_to_workarea(void)
+{
+        struct screen_info scr = { .x = 1920, .y = 0, .w = 1920, .h = 1080, .id = 1 };
+        struct screen_info area = { 0 };
+        // two desktops: a top bar on desktop 0, a left panel on desktop 1
+        long wa[] = { 0, 30, 3840, 1050,   2000, 0, 1840, 1080 };
+
+        ASSERT(screen_clip_to_workarea(wa, 8, 0, &scr, &area));
+        ASSERT_EQ(1920, area.x);
+        ASSERT_EQ(30, area.y);
+        ASSERT_EQ(1920, area.w);
+        ASSERT_EQ(1050, area.h);
+        ASSERT_EQ(1, area.id);
+
+        ASSERT(screen_clip_to_workarea(wa, 8, 1, &scr, &area));
+        ASSERT_EQ(2000, area.x);
+        ASSERT_EQ(1840, area.w);
+
+        // out of range desktops, incl. one where desktop * 4 overflows, use the first
+        ASSERT(screen_clip_to_workarea(wa, 8, 2, &scr, &area));
+        ASSERT_EQ(30, area.y);
+        ASSERT(screen_clip_to_workarea(wa, 8, (unsigned long)-1, &scr, &area));
+        ASSERT_EQ(30, area.y);
+
+        // no rectangle, or no overlap: area untouched
+        area.x = 42;
+        ASSERT_FALSE(screen_clip_to_workarea(wa, 3, 0, &scr, &area));
+        long left_only[] = { 0, 0, 1920, 1080 };
+        ASSERT_FALSE(screen_clip_to_workarea(left_only, 4, 0, &scr, &area));
+        ASSERT_EQ(42, area.x);
+        PASS();
+}
+
 SUITE(suite_draw)
 {
         output = &dummy_output;
@@ -391,5 +424,6 @@ SUITE(suite_draw)
                         RUN_TEST(test_calculate_dimensions_height_min);
                         RUN_TEST(test_layout_render_no_gaps);
                         RUN_TEST(test_layout_render_gaps);
+                        RUN_TEST(test_screen_clip_to_workarea);
         });
 }

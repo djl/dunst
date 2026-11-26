@@ -21,6 +21,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xresource.h>
 
+#include "../draw.h"
 #include "../log.h"
 #include "../settings.h"
 #include "../utils.h"
@@ -318,6 +319,85 @@ bool window_is_fullscreen(Window window)
         return fs;
 }
 
+static bool root_cardinals(Atom atom, long **ret, unsigned long *n)
+{
+        Atom type;
+        int format;
+        unsigned long after;
+        unsigned char *data = NULL;
+        Window root = RootWindow(xctx.dpy, DefaultScreen(xctx.dpy));
+
+        if (XGetWindowProperty(xctx.dpy, root, atom, 0, 1024, false, XA_CARDINAL,
+                               &type, &format, n, &after, &data) != Success)
+                return false;
+        if (type != XA_CARDINAL || format != 32 || !*n) {
+                if (data)
+                        XFree(data);
+                return false;
+        }
+        *ret = (long *)data; // format 32 comes back as longs
+        return true;
+}
+
+static Atom workarea_atom = None, desktop_atom = None;
+static long *workarea = NULL;
+static unsigned long workarea_len = 0;
+static unsigned long current_desktop = 0;
+static bool workarea_fresh = false;
+
+static void workarea_atoms_init(void)
+{
+        // created if missing, so a WM started after dunst still matches
+        if (workarea_atom == None) {
+                workarea_atom = XInternAtom(xctx.dpy, "_NET_WORKAREA", false);
+                desktop_atom = XInternAtom(xctx.dpy, "_NET_CURRENT_DESKTOP", false);
+        }
+}
+
+static void workarea_fetch(void)
+{
+        long *cur = NULL;
+        unsigned long n_cur;
+
+        workarea_atoms_init();
+        if (workarea)
+                XFree(workarea);
+        workarea = NULL;
+        workarea_len = 0;
+        current_desktop = 0;
+
+        if (!root_cardinals(workarea_atom, &workarea, &workarea_len))
+                workarea = NULL;
+        if (root_cardinals(desktop_atom, &cur, &n_cur)) {
+                current_desktop = (unsigned long)cur[0];
+                XFree(cur);
+        }
+        workarea_fresh = true;
+}
+
+bool screen_workarea_check_event(const XPropertyEvent *ev)
+{
+        workarea_atoms_init();
+        if (ev->atom != workarea_atom && ev->atom != desktop_atom)
+                return false;
+        workarea_fresh = false;
+        return true;
+}
+
+// shortcut: _NET_WORKAREA is one rectangle for all monitors, so a panel on one
+// monitor may shrink the others too; use _GTK_WORKAREAS_Dn if users need per-monitor
+static const struct screen_info *screen_workarea(const struct screen_info *scr)
+{
+        static struct screen_info area;
+
+        if (!workarea_fresh)
+                workarea_fetch();
+        if (workarea && screen_clip_to_workarea(workarea, workarea_len,
+                                                current_desktop, scr, &area))
+                return &area;
+        return scr;
+}
+
 static int get_screen_by_name(const char *name, int defval)
 {
         for (int i = 0; i < screens_len; ++i) {
@@ -414,6 +494,8 @@ sc_cleanup:
         x_follow_tear_down_error_handler();
         assert(screens);
         assert(ret >= 0 && ret < screens_len);
+        if (settings.workarea)
+                return screen_workarea(&screens[ret]);
         return &screens[ret];
 }
 

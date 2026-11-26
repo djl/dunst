@@ -94,4 +94,15 @@ void draw_deinit(void);
 
 void calc_window_pos(const struct screen_info *scr, int width, int height, int *ret_x, int *ret_y);
 
+/**
+ * Store in @p area the part of @p scr inside work area rectangle @p desktop of
+ * @p wa (@p n longs, 4 per desktop: x, y, w, h). An out of range @p desktop
+ * falls back to the first rectangle.
+ *
+ * @returns false (and leaves @p area alone) if @p wa has no rectangle, or it
+ *          doesn't overlap @p scr
+ */
+bool screen_clip_to_workarea(const long *wa, unsigned long n, unsigned long desktop,
+                             const struct screen_info *scr, struct screen_info *area);
+
 #endif

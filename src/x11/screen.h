@@ -24,6 +24,15 @@ const struct screen_info *get_active_screen(void);
 double screen_dpi_get(const struct screen_info *scr);
 
 /**
+ * Mark the cached work area stale if @p ev changes _NET_WORKAREA or
+ * _NET_CURRENT_DESKTOP. With the workarea setting on, get_active_screen()
+ * returns the active screen clipped to that work area.
+ *
+ * @returns true if @p ev was about the work area
+ */
+bool screen_workarea_check_event(const XPropertyEvent *ev);
+
+/**
  * Find the currently focused window and check if it's in
  * fullscreen mode
  *

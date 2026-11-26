@@ -893,6 +893,16 @@ static const struct setting allowed_settings[] = {
                 .parser_data = boolean_enum_data,
         },
         {
+                .name = "workarea",
+                .section = "global",
+                .description = "Place notifications within the window manager's _NET_WORKAREA",
+                .type = TYPE_CUSTOM,
+                .default_value = "false",
+                .value = &settings.workarea,
+                .parser = string_parse_bool,
+                .parser_data = boolean_enum_data,
+        },
+        {
                 .name = "force_xwayland",
                 .section = "global",
                 .description = "Force the use of the xwayland output",
